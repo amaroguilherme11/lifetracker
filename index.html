@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LifeTracker">
+    <meta name="theme-color" content="#E8DCC8">
+    <title>LifeTracker - Finance & Tasks</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Spectral:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --paper-cream: #E8DCC8;
+            --paper-tan: #D4C4A8;
+            --ink-dark: #2C2416;
+            --ink-medium: #4A3F2F;
+            --ink-light: #6B5D4F;
+            --accent-rust: #A0522D;
+            --accent-sage: #8B9D83;
+            --accent-gold: #C9A963;
+            --shadow-soft: rgba(44, 36, 22, 0.15);
+            --shadow-medium: rgba(44, 36, 22, 0.25);
+        }
+
+        body {
+            font-family: 'Spectral', serif;
+            background: linear-gradient(135deg, #E8DCC8 0%, #D4C4A8 100%);
+            color: var(--ink-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Paper texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.02) 2px, rgba(0,0,0,.02) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,.02) 2px, rgba(0,0,0,.02) 4px);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Subtle noise texture */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 0 80px 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--paper-cream);
+            padding: 20px 20px 16px;
+            border-bottom: 2px solid var(--ink-dark);
+            box-shadow: 0 4px 12px var(--shadow-soft);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--ink-dark);
+            letter-spacing: 0.5px;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+
+        .header-subtitle {
+            font-size: 13px;
+            color: var(--ink-medium);
+            text-align: center;
+            font-style: italic;
+            font-weight: 300;
+        }
+
+        .tab-nav {
+            display: flex;
+            background: var(--paper-tan);
+            border-bottom: 2px solid var(--ink-dark);
+            position: sticky;
+            top: 88px;
+            z-index: 99;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 16px;
+            background: transparent;
+            border: none;
+            border-right: 1px solid rgba(44, 36, 22, 0.2);
+            font-family: 'Crimson Pro', serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ink-medium);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-btn:last-child {
+            border-right: none;
+        }
+
+        .tab-btn.active {
+            background: var(--paper-cream);
+            color: var(--accent-rust);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent-rust);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--paper-cream);
+            border: 2px solid var(--ink-dark);
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 4px 4px 0 var(--shadow-soft);
+            position: relative;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            bottom: 8px;
+            border: 1px solid rgba(44, 36, 22, 0.1);
+            pointer-events: none;
+        }
+
+        .card-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent-rust);
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--ink-light);
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-family: 'Crimson Pro', serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink-medium);
+            margin-bottom: 6px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 12px;
+            background: #F5F0E8;
+            border: 1.5px solid var(--ink-light);
+            border-radius: 2px;
+            font-family: 'Spectral', serif;
+            font-size: 15px;
+            color: var(--ink-dark);
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent-rust);
+            background: #FFF;
+            box-shadow: 0 0 0 3px rgba(160, 82, 45, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: var(--accent-rust);
+            color: #FFF;
+            border: 2px solid var(--ink-dark);
+            border-radius: 2px;
+            font-family: 'Crimson Pro', serif;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 3px 3px 0 var(--shadow-medium);
+        }
+
+        .btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--shadow-medium);
+        }
+
+        .btn-secondary {
+            background: var(--accent-sage);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* List Items */
+        .list-item {
+            background: #F5F0E8;
+            border: 1px solid var(--ink-light);
+            border-left: 4px solid var(--accent-rust);
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 2px;
+        }
+
+        .list-item-content {
+            flex: 1;
+        }
+
+        .list-item-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--ink-dark);
+            margin-bottom: 4px;
+        }
+
+        .list-item-detail {
+            font-size: 13px;
+            color: var(--ink-medium);
+        }
+
+        .list-item-amount {
+            font-family: 'Crimson Pro', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-rust);
+            margin-left: 12px;
+        }
+
+        .list-item-amount.positive {
+            color: var(--accent-sage);
+        }
+
+        .btn-delete {
+            background: transparent;
+            border: 1px solid var(--accent-rust);
+            color: var(--accent-rust);
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        /* Budget Summary */
+        .budget-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .budget-stat {
+            background: linear-gradient(135deg, #F5F0E8 0%, #E8DCC8 100%);
+            border: 1.5px solid var(--ink-light);
+            border-radius: 2px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .budget-stat-label {
+            font-size: 12px;
+            color: var(--ink-medium);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .budget-stat-value {
+            font-family: 'Crimson Pro', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--ink-dark);
+        }
+
+        .budget-stat-value.positive {
+            color: var(--accent-sage);
+        }
+
+        .budget-stat-value.negative {
+            color: var(--accent-rust);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: #F5F0E8;
+            border: 2px solid var(--ink-dark);
+            border-radius: 2px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chart-canvas {
+            max-width: 100%;
+        }
+
+        /* Task Tracker Specific */
+        .task-item {
+            background: #F5F0E8;
+            border: 1px solid var(--ink-light);
+            border-left: 4px solid var(--accent-sage);
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 2px;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .task-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--ink-dark);
+        }
+
+        .task-frequency {
+            font-size: 12px;
+            color: var(--ink-medium);
+            background: var(--paper-cream);
+            padding: 4px 8px;
+            border-radius: 2px;
+            border: 1px solid var(--ink-light);
+        }
+
+        .task-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .task-btn {
+            padding: 10px 20px;
+            background: var(--accent-sage);
+            color: #FFF;
+            border: 1.5px solid var(--ink-dark);
+            border-radius: 2px;
+            font-family: 'Crimson Pro', serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .task-btn.active {
+            background: var(--accent-rust);
+        }
+
+        .task-scale {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .scale-btn {
+            width: 40px;
+            height: 40px;
+            background: var(--paper-cream);
+            border: 1.5px solid var(--ink-light);
+            border-radius: 2px;
+            font-family: 'Crimson Pro', serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .scale-btn.active {
+            background: var(--accent-rust);
+            color: #FFF;
+            border-color: var(--ink-dark);
+        }
+
+        .task-multi-select {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .multi-option {
+            background: var(--paper-cream);
+            border: 1.5px solid var(--ink-light);
+            border-radius: 2px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .multi-option.active {
+            background: var(--accent-sage);
+            color: #FFF;
+            border-color: var(--ink-dark);
+        }
+
+        .task-history {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--ink-light);
+        }
+
+        .history-label {
+            font-size: 12px;
+            color: var(--ink-medium);
+            margin-bottom: 6px;
+        }
+
+        .history-dots {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .history-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--ink-light);
+            opacity: 0.3;
+        }
+
+        .history-dot.completed {
+            background: var(--accent-sage);
+            opacity: 1;
+        }
+
+        .history-dot.failed {
+            background: var(--accent-rust);
+            opacity: 0.5;
+        }
+
+        .history-dot.scale-low {
+            background: var(--accent-rust);
+        }
+
+        .history-dot.scale-medium {
+            background: var(--accent-gold);
+        }
+
+        .history-dot.scale-high {
+            background: var(--accent-sage);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--paper-tan);
+            border-top: 2px solid var(--ink-dark);
+            padding: 12px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 16px;
+            font-family: 'Crimson Pro', serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink-medium);
+            cursor: pointer;
+        }
+
+        .nav-btn.active {
+            color: var(--accent-rust);
+            border-bottom: 2px solid var(--accent-rust);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(44, 36, 22, 0.7);
+            z-index: 200;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--paper-cream);
+            border: 2px solid var(--ink-dark);
+            border-radius: 4px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 8px 8px 0 var(--shadow-medium);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-rust);
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 28px;
+            color: var(--ink-dark);
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--ink-medium);
+            font-style: italic;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .budget-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Chart specific styles */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--ink-dark);
+            border-radius: 2px;
+        }
+
+        /* Calendar Styles */
+        .calendar-container {
+            margin-top: 16px;
+        }
+
+        .calendar-month {
+            margin-bottom: 24px;
+        }
+
+        .calendar-header {
+            font-family: 'Crimson Pro', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent-rust);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--ink-light);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .calendar-day-header {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink-medium);
+            text-align: center;
+            padding: 8px 4px;
+            background: var(--paper-tan);
+            border: 1px solid var(--ink-light);
+        }
+
+        .calendar-day {
+            min-height: 50px;
+            padding: 4px;
+            background: #F5F0E8;
+            border: 1px solid var(--ink-light);
+            position: relative;
+            font-size: 12px;
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+            border: none;
+        }
+
+        .calendar-day-num {
+            font-weight: 600;
+            color: var(--ink-dark);
+            margin-bottom: 2px;
+        }
+
+        .calendar-sub-item {
+            font-size: 9px;
+            background: var(--accent-sage);
+            color: #FFF;
+            padding: 2px 4px;
+            margin: 2px 0;
+            border-radius: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .year-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .year-card {
+            background: #F5F0E8;
+            border: 1px solid var(--ink-light);
+            padding: 12px;
+            border-radius: 2px;
+        }
+
+        .year-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-rust);
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>LifeTracker</h1>
+            <div class="header-subtitle">Your Personal Finance & Daily Companion</div>
+        </header>
+
+        <nav class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('finance')">Finance</button>
+            <button class="tab-btn" onclick="switchTab('tasks')">Daily Tracker</button>
+        </nav>
+
+        <!-- FINANCE TAB -->
+        <div id="finance" class="tab-content active">
+            <!-- Month Selector -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn btn-small" onclick="changeMonth(-1)">← Previous Month</button>
+                    <div style="font-family: 'Crimson Pro', serif; font-size: 18px; font-weight: 700; color: var(--accent-rust);" id="currentMonthDisplay"></div>
+                    <button class="btn btn-small" onclick="changeMonth(1)">Next Month →</button>
+                </div>
+                <button class="btn btn-secondary btn-full" style="margin-top: 12px;" onclick="changeMonth(0)">Back to Current Month</button>
+            </div>
+
+            <!-- Budget Overview -->
+            <div class="budget-summary">
+                <div class="budget-stat">
+                    <div class="budget-stat-label">Total Income</div>
+                    <div class="budget-stat-value positive" id="totalIncome">€0</div>
+                </div>
+                <div class="budget-stat">
+                    <div class="budget-stat-label">Total Outcome</div>
+                    <div class="budget-stat-value negative" id="totalOutcome">€0</div>
+                </div>
+                <div class="budget-stat">
+                    <div class="budget-stat-label">Subscriptions</div>
+                    <div class="budget-stat-value" id="totalSubscriptions">€0</div>
+                </div>
+                <div class="budget-stat">
+                    <div class="budget-stat-label">Remaining</div>
+                    <div class="budget-stat-value" id="remaining">€0</div>
+                </div>
+            </div>
+
+            <!-- Budget Visualization -->
+            <div class="chart-container">
+                <canvas id="financeChart" class="chart-canvas" width="300" height="300"></canvas>
+                <div class="legend" id="chartLegend"></div>
+            </div>
+
+            <!-- Income/Outcome Section -->
+            <div class="card">
+                <h2 class="card-title">Monthly Income & Expenses</h2>
+                <button class="btn btn-full" onclick="openModal('incomeModal')">+ Add Income/Expense</button>
+                <div id="incomeList" style="margin-top: 16px;"></div>
+            </div>
+
+            <!-- Subscriptions Section -->
+            <div class="card">
+                <h2 class="card-title">Subscriptions</h2>
+                <button class="btn btn-secondary btn-full" onclick="openModal('subscriptionModal')">+ Add Subscription</button>
+                <div id="subscriptionList" style="margin-top: 16px;"></div>
+            </div>
+
+            <!-- Budget Variables -->
+            <div class="card">
+                <h2 class="card-title">Budget Allocation</h2>
+                <button class="btn btn-secondary btn-full" onclick="openModal('budgetVarModal')">+ Add Budget Variable</button>
+                <div id="budgetVarList" style="margin-top: 16px;"></div>
+            </div>
+
+            <!-- Subscription Calendar -->
+            <div class="card">
+                <h2 class="card-title">Subscription Payment Calendar</h2>
+                <div class="form-group">
+                    <label class="form-label">View Calendar</label>
+                    <select class="form-select" id="calendarView" onchange="renderSubscriptionCalendar()">
+                        <option value="month">Monthly View</option>
+                        <option value="year">Yearly View</option>
+                        <option value="all">All Years (2025-2040)</option>
+                    </select>
+                </div>
+                <div id="subscriptionCalendar"></div>
+            </div>
+        </div>
+
+        <!-- TASKS TAB -->
+        <div id="tasks" class="tab-content">
+            <!-- Day Selector -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn btn-small" onclick="changeDay(-1)">← Yesterday</button>
+                    <div style="font-family: 'Crimson Pro', serif; font-size: 18px; font-weight: 700; color: var(--accent-rust);" id="currentDayDisplay"></div>
+                    <button class="btn btn-small" onclick="changeDay(1)">Tomorrow →</button>
+                </div>
+                <button class="btn btn-secondary btn-full" style="margin-top: 12px;" onclick="changeDay(0)">Back to Today</button>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Daily Tasks</h2>
+                <button class="btn btn-full" onclick="openModal('taskModal')">+ Add Task</button>
+                <div id="taskList" style="margin-top: 16px;"></div>
+            </div>
+
+            <!-- Task Analytics -->
+            <div class="card">
+                <h2 class="card-title">Task History</h2>
+                <div id="taskAnalytics"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Income/Expense Modal -->
+    <div id="incomeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Income/Expense</h3>
+                <button class="modal-close" onclick="closeModal('incomeModal')">&times;</button>
+            </div>
+            <form onsubmit="addIncome(event)">
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select class="form-select" id="incomeType" required>
+                        <option value="income">Income</option>
+                        <option value="outcome">Expense</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-input" id="incomeDesc" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Amount (€)</label>
+                    <input type="number" step="0.01" class="form-input" id="incomeAmount" required>
+                </div>
+                <button type="submit" class="btn btn-full">Add</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Subscription Modal -->
+    <div id="subscriptionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Subscription</h3>
+                <button class="modal-close" onclick="closeModal('subscriptionModal')">&times;</button>
+            </div>
+            <form onsubmit="addSubscription(event)">
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-input" id="subDesc" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Amount (€)</label>
+                    <input type="number" step="0.01" class="form-input" id="subAmount" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Frequency</label>
+                    <select class="form-select" id="subFrequency" onchange="updateSubDateField()" required>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </div>
+                <div class="form-group" id="subDateGroupMonthly">
+                    <label class="form-label">Billing Date (Day of Month)</label>
+                    <input type="number" min="1" max="31" class="form-input" id="subDateMonthly" required>
+                </div>
+                <div class="form-group" id="subDateGroupYearly" style="display: none;">
+                    <label class="form-label">Billing Date (DD/MM/YYYY)</label>
+                    <input type="date" class="form-input" id="subDateYearly">
+                </div>
+                <button type="submit" class="btn btn-full">Add Subscription</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Budget Variable Modal -->
+    <div id="budgetVarModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Budget Variable</h3>
+                <button class="modal-close" onclick="closeModal('budgetVarModal')">&times;</button>
+            </div>
+            <form onsubmit="addBudgetVar(event)">
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <input type="text" class="form-input" id="budgetVarName" required placeholder="e.g., Groceries, Savings">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Allocated Amount (€)</label>
+                    <input type="number" step="0.01" class="form-input" id="budgetVarAmount" required>
+                </div>
+                <button type="submit" class="btn btn-full">Add Variable</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Task</h3>
+                <button class="modal-close" onclick="closeModal('taskModal')">&times;</button>
+            </div>
+            <form onsubmit="addTask(event)">
+                <div class="form-group">
+                    <label class="form-label">Task Name</label>
+                    <input type="text" class="form-input" id="taskName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Task Type</label>
+                    <select class="form-select" id="taskType" required>
+                        <option value="yesno">Yes/No</option>
+                        <option value="scale">1-10 Scale</option>
+                        <option value="multi">Multiple Selection</option>
+                    </select>
+                </div>
+                <div class="form-group" id="multiOptionsGroup" style="display: none;">
+                    <label class="form-label">Options (comma separated)</label>
+                    <input type="text" class="form-input" id="multiOptions" placeholder="e.g., Happy, Sad, Neutral">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Frequency</label>
+                    <select class="form-select" id="taskFreqType" onchange="updateFrequencyInput()">
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                        <option value="custom-days">Every X Days</option>
+                        <option value="custom-weeks">Every X Weeks</option>
+                        <option value="custom-months">Every X Months</option>
+                        <option value="custom-years">Every X Years</option>
+                    </select>
+                </div>
+                <div class="form-group" id="customFreqGroup" style="display: none;">
+                    <label class="form-label" id="customFreqLabel">Number</label>
+                    <input type="number" min="1" class="form-input" id="customFreqValue">
+                </div>
+                <button type="submit" class="btn btn-full">Add Task</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Data storage using localStorage with persistent storage API
+        const storage = {
+            get: (key) => {
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : null;
+            },
+            set: (key, value) => {
+                localStorage.setItem(key, JSON.stringify(value));
+            }
+        };
+
+        // Get current month/year
+        function getCurrentMonthYear() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        // Initialize data
+        let currentMonth = getCurrentMonthYear();
+        let currentDay = new Date().toISOString().split('T')[0];
+        let data = {
+            income: storage.get(`income_${currentMonth}`) || [],
+            subscriptions: storage.get('subscriptions') || [],
+            budgetVars: storage.get(`budgetVars_${currentMonth}`) || [],
+            tasks: storage.get('tasks') || [],
+            taskHistory: storage.get('taskHistory') || {}
+        };
+
+        // Save data
+        function saveData() {
+            storage.set(`income_${currentMonth}`, data.income);
+            storage.set('subscriptions', data.subscriptions);
+            storage.set(`budgetVars_${currentMonth}`, data.budgetVars);
+            storage.set('tasks', data.tasks);
+            storage.set('taskHistory', data.taskHistory);
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Month navigation
+        function changeMonth(offset) {
+            const [year, month] = currentMonth.split('-').map(Number);
+            const date = new Date(year, month - 1, 1);
+            
+            if (offset === 0) {
+                // Reset to current month
+                currentMonth = getCurrentMonthYear();
+            } else {
+                date.setMonth(date.getMonth() + offset);
+                currentMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            }
+            
+            // Load data for new month
+            data.income = storage.get(`income_${currentMonth}`) || [];
+            data.budgetVars = storage.get(`budgetVars_${currentMonth}`) || [];
+            
+            renderFinance();
+        }
+
+        // Day navigation for tasks
+        function changeDay(offset) {
+            const date = new Date(currentDay);
+            
+            if (offset === 0) {
+                // Reset to today
+                currentDay = new Date().toISOString().split('T')[0];
+            } else {
+                date.setDate(date.getDate() + offset);
+                currentDay = date.toISOString().split('T')[0];
+            }
+            
+            renderTasks();
+        }
+
+        function updateDayDisplay() {
+            const date = new Date(currentDay);
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const formatted = date.toLocaleDateString('en-US', options);
+            const today = new Date().toISOString().split('T')[0];
+            const displayText = currentDay === today ? `Today - ${formatted}` : formatted;
+            document.getElementById('currentDayDisplay').textContent = displayText;
+        }
+
+        // Modal functions
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Finance functions
+        function addIncome(e) {
+            e.preventDefault();
+            const type = document.getElementById('incomeType').value;
+            const desc = document.getElementById('incomeDesc').value;
+            const amount = parseFloat(document.getElementById('incomeAmount').value);
+
+            data.income.push({ type, desc, amount, id: Date.now() });
+            saveData();
+            renderFinance();
+            closeModal('incomeModal');
+            e.target.reset();
+        }
+
+        function deleteIncome(id) {
+            data.income = data.income.filter(item => item.id !== id);
+            saveData();
+            renderFinance();
+        }
+
+        function addSubscription(e) {
+            e.preventDefault();
+            const desc = document.getElementById('subDesc').value;
+            const amount = parseFloat(document.getElementById('subAmount').value);
+            const frequency = document.getElementById('subFrequency').value;
+            
+            let billingDate;
+            if (frequency === 'monthly') {
+                billingDate = parseInt(document.getElementById('subDateMonthly').value);
+            } else {
+                // For yearly, store the full date
+                billingDate = document.getElementById('subDateYearly').value;
+            }
+
+            data.subscriptions.push({ desc, amount, date: billingDate, frequency, id: Date.now() });
+            saveData();
+            renderFinance();
+            closeModal('subscriptionModal');
+            e.target.reset();
+            updateSubDateField(); // Reset form visibility
+        }
+
+        function updateSubDateField() {
+            const frequency = document.getElementById('subFrequency').value;
+            const monthlyGroup = document.getElementById('subDateGroupMonthly');
+            const yearlyGroup = document.getElementById('subDateGroupYearly');
+            const monthlyInput = document.getElementById('subDateMonthly');
+            const yearlyInput = document.getElementById('subDateYearly');
+            
+            if (frequency === 'yearly') {
+                monthlyGroup.style.display = 'none';
+                yearlyGroup.style.display = 'block';
+                monthlyInput.removeAttribute('required');
+                yearlyInput.setAttribute('required', 'required');
+            } else {
+                monthlyGroup.style.display = 'block';
+                yearlyGroup.style.display = 'none';
+                monthlyInput.setAttribute('required', 'required');
+                yearlyInput.removeAttribute('required');
+            }
+        }
+
+        function deleteSubscription(id) {
+            data.subscriptions = data.subscriptions.filter(item => item.id !== id);
+            saveData();
+            renderFinance();
+        }
+
+        function addBudgetVar(e) {
+            e.preventDefault();
+            const name = document.getElementById('budgetVarName').value;
+            const amount = parseFloat(document.getElementById('budgetVarAmount').value);
+
+            data.budgetVars.push({ name, amount, id: Date.now() });
+            saveData();
+            renderFinance();
+            closeModal('budgetVarModal');
+            e.target.reset();
+        }
+
+        function deleteBudgetVar(id) {
+            data.budgetVars = data.budgetVars.filter(item => item.id !== id);
+            saveData();
+            renderFinance();
+        }
+
+        function renderFinance() {
+            // Calculate totals
+            const totalIncome = data.income.filter(i => i.type === 'income').reduce((sum, i) => sum + i.amount, 0);
+            const totalOutcome = data.income.filter(i => i.type === 'outcome').reduce((sum, i) => sum + i.amount, 0);
+            
+            // Calculate monthly subscription cost (yearly divided by 12)
+            const totalSubs = data.subscriptions.reduce((sum, s) => {
+                const monthlyCost = s.frequency === 'yearly' ? s.amount / 12 : s.amount;
+                return sum + monthlyCost;
+            }, 0);
+            
+            const totalBudgetVars = data.budgetVars.reduce((sum, b) => sum + b.amount, 0);
+            const remaining = totalIncome - totalOutcome - totalSubs - totalBudgetVars;
+
+            // Update stats
+            document.getElementById('totalIncome').textContent = `€${totalIncome.toFixed(2)}`;
+            document.getElementById('totalOutcome').textContent = `€${totalOutcome.toFixed(2)}`;
+            document.getElementById('totalSubscriptions').textContent = `€${totalSubs.toFixed(2)}`;
+            document.getElementById('remaining').textContent = `€${remaining.toFixed(2)}`;
+            document.getElementById('remaining').className = `budget-stat-value ${remaining >= 0 ? 'positive' : 'negative'}`;
+
+            // Update month display
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const [year, month] = currentMonth.split('-');
+            document.getElementById('currentMonthDisplay').textContent = `${monthNames[parseInt(month) - 1]} ${year}`;
+
+            // Render income list
+            const incomeList = document.getElementById('incomeList');
+            if (data.income.length === 0) {
+                incomeList.innerHTML = '<div class="empty-state">No income or expenses added yet</div>';
+            } else {
+                incomeList.innerHTML = data.income.map(item => `
+                    <div class="list-item">
+                        <div class="list-item-content">
+                            <div class="list-item-title">${item.desc}</div>
+                            <div class="list-item-detail">${item.type === 'income' ? 'Income' : 'Expense'}</div>
+                        </div>
+                        <div class="list-item-amount ${item.type === 'income' ? 'positive' : ''}">${item.type === 'income' ? '+' : '-'}€${item.amount.toFixed(2)}</div>
+                        <button class="btn btn-delete btn-small" onclick="deleteIncome(${item.id})">Delete</button>
+                    </div>
+                `).join('');
+            }
+
+            // Render subscriptions
+            const subList = document.getElementById('subscriptionList');
+            if (data.subscriptions.length === 0) {
+                subList.innerHTML = '<div class="empty-state">No subscriptions added yet</div>';
+            } else {
+                subList.innerHTML = data.subscriptions.map(sub => {
+                    const displayAmount = sub.frequency === 'yearly' ? `€${sub.amount.toFixed(2)}/yr (€${(sub.amount / 12).toFixed(2)}/mo)` : `€${sub.amount.toFixed(2)}/mo`;
+                    let dateText;
+                    if (sub.frequency === 'yearly') {
+                        const dateObj = new Date(sub.date);
+                        dateText = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+                    } else {
+                        dateText = `Day ${sub.date} of month`;
+                    }
+                    return `
+                    <div class="list-item">
+                        <div class="list-item-content">
+                            <div class="list-item-title">${sub.desc}</div>
+                            <div class="list-item-detail">${dateText}</div>
+                        </div>
+                        <div class="list-item-amount">${displayAmount}</div>
+                        <button class="btn btn-delete btn-small" onclick="deleteSubscription(${sub.id})">Delete</button>
+                    </div>
+                `;
+                }).join('');
+            }
+
+            // Render budget variables
+            const budgetVarList = document.getElementById('budgetVarList');
+            if (data.budgetVars.length === 0) {
+                budgetVarList.innerHTML = '<div class="empty-state">No budget categories added yet</div>';
+            } else {
+                budgetVarList.innerHTML = data.budgetVars.map(item => `
+                    <div class="list-item">
+                        <div class="list-item-content">
+                            <div class="list-item-title">${item.name}</div>
+                        </div>
+                        <div class="list-item-amount">€${item.amount.toFixed(2)}</div>
+                        <button class="btn btn-delete btn-small" onclick="deleteBudgetVar(${item.id})">Delete</button>
+                    </div>
+                `).join('');
+            }
+
+            // Draw chart
+            drawFinanceChart(totalIncome, totalOutcome, totalSubs, totalBudgetVars, remaining);
+            
+            // Render subscription calendar
+            renderSubscriptionCalendar();
+        }
+
+        function drawFinanceChart(income, outcome, subs, budgetVars, remaining) {
+            const canvas = document.getElementById('financeChart');
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 120;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const total = income;
+            if (total <= 0) {
+                ctx.fillStyle = '#4A3F2F';
+                ctx.font = '16px Spectral';
+                ctx.textAlign = 'center';
+                ctx.fillText('No income data', centerX, centerY);
+                return;
+            }
+
+            // Build segments with individual items
+            const segments = [];
+            
+            // Add individual expenses
+            data.income.filter(i => i.type === 'outcome').forEach(expense => {
+                segments.push({
+                    label: expense.desc,
+                    value: expense.amount,
+                    color: '#A0522D'
+                });
+            });
+            
+            // Add individual subscriptions
+            data.subscriptions.forEach(sub => {
+                const monthlyCost = sub.frequency === 'yearly' ? sub.amount / 12 : sub.amount;
+                segments.push({
+                    label: sub.desc,
+                    value: monthlyCost,
+                    color: '#C9A963'
+                });
+            });
+            
+            // Add individual budget categories
+            data.budgetVars.forEach(budget => {
+                segments.push({
+                    label: budget.name,
+                    value: budget.amount,
+                    color: '#8B9D83'
+                });
+            });
+            
+            // Add remaining
+            if (remaining > 0) {
+                segments.push({
+                    label: 'Remaining',
+                    value: remaining,
+                    color: '#6B5D4F'
+                });
+            }
+
+            let currentAngle = -Math.PI / 2;
+
+            segments.forEach(segment => {
+                const sliceAngle = (segment.value / total) * 2 * Math.PI;
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sliceAngle);
+                ctx.closePath();
+                ctx.fillStyle = segment.color;
+                ctx.fill();
+                ctx.strokeStyle = '#2C2416';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                currentAngle += sliceAngle;
+            });
+
+            // Center circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 50, 0, 2 * Math.PI);
+            ctx.fillStyle = '#E8DCC8';
+            ctx.fill();
+            ctx.strokeStyle = '#2C2416';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Center text
+            ctx.fillStyle = '#2C2416';
+            ctx.font = 'bold 20px Crimson Pro';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`€${income.toFixed(0)}`, centerX, centerY);
+
+            // Legend - group by color
+            const legendGroups = {
+                'Expenses': segments.filter(s => s.color === '#A0522D'),
+                'Subscriptions': segments.filter(s => s.color === '#C9A963'),
+                'Budget': segments.filter(s => s.color === '#8B9D83'),
+                'Remaining': segments.filter(s => s.color === '#6B5D4F')
+            };
+
+            const legend = document.getElementById('chartLegend');
+            legend.innerHTML = Object.entries(legendGroups)
+                .filter(([_, items]) => items.length > 0)
+                .map(([category, items]) => {
+                    const color = items[0].color;
+                    const itemsList = items.map(item => `${item.label}: €${item.value.toFixed(2)}`).join('<br>');
+                    const total = items.reduce((sum, item) => sum + item.value, 0);
+                    return `
+                        <div class="legend-item" style="flex-basis: 100%; border-left: 4px solid ${color}; padding-left: 8px; margin: 4px 0;">
+                            <strong>${category}</strong> (€${total.toFixed(2)})<br>
+                            <span style="font-size: 12px; color: var(--ink-medium);">${itemsList}</span>
+                        </div>
+                    `;
+                }).join('');
+        }
+
+        // Task functions
+        function updateFrequencyInput() {
+            const freqType = document.getElementById('taskFreqType').value;
+            const customGroup = document.getElementById('customFreqGroup');
+            const customLabel = document.getElementById('customFreqLabel');
+            
+            if (freqType.startsWith('custom')) {
+                customGroup.style.display = 'block';
+                const unit = freqType.split('-')[1];
+                customLabel.textContent = `Number of ${unit}`;
+            } else {
+                customGroup.style.display = 'none';
+            }
+        }
+
+        document.getElementById('taskType').addEventListener('change', function() {
+            const multiGroup = document.getElementById('multiOptionsGroup');
+            multiGroup.style.display = this.value === 'multi' ? 'block' : 'none';
+        });
+
+        function addTask(e) {
+            e.preventDefault();
+            const name = document.getElementById('taskName').value;
+            const type = document.getElementById('taskType').value;
+            const freqType = document.getElementById('taskFreqType').value;
+            let frequency = freqType;
+
+            if (freqType.startsWith('custom')) {
+                const value = document.getElementById('customFreqValue').value;
+                frequency = `${freqType}:${value}`;
+            }
+
+            let options = [];
+            if (type === 'multi') {
+                options = document.getElementById('multiOptions').value.split(',').map(o => o.trim());
+            }
+
+            const task = {
+                id: Date.now(),
+                name,
+                type,
+                frequency,
+                options
+            };
+
+            data.tasks.push(task);
+            data.taskHistory[task.id] = [];
+            saveData();
+            renderTasks();
+            closeModal('taskModal');
+            e.target.reset();
+        }
+
+        function deleteTask(id) {
+            data.tasks = data.tasks.filter(t => t.id !== id);
+            delete data.taskHistory[id];
+            saveData();
+            renderTasks();
+        }
+
+        function logTaskCompletion(taskId, value) {
+            const history = data.taskHistory[taskId] || [];
+            
+            // Check if already logged for current day
+            const existingIndex = history.findIndex(h => h.date === currentDay);
+            if (existingIndex >= 0) {
+                history[existingIndex] = { date: currentDay, value };
+            } else {
+                history.push({ date: currentDay, value });
+            }
+            
+            data.taskHistory[taskId] = history;
+            saveData();
+            renderTasks();
+        }
+
+        function renderSubscriptionCalendar() {
+            const calendarDiv = document.getElementById('subscriptionCalendar');
+            const viewType = document.getElementById('calendarView').value;
+            
+            if (data.subscriptions.length === 0) {
+                calendarDiv.innerHTML = '<div class="empty-state">Add subscriptions to see payment calendar</div>';
+                return;
+            }
+
+            if (viewType === 'month') {
+                calendarDiv.innerHTML = renderMonthCalendar(new Date().getFullYear(), new Date().getMonth());
+            } else if (viewType === 'year') {
+                calendarDiv.innerHTML = renderYearCalendar(new Date().getFullYear());
+            } else {
+                calendarDiv.innerHTML = renderAllYearsCalendar();
+            }
+        }
+
+        function renderMonthCalendar(year, month) {
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const firstDay = new Date(year, month, 1).getDay();
+            
+            let html = '<div class="calendar-container"><div class="calendar-month">';
+            html += `<div class="calendar-header">${monthNames[month]} ${year}</div>`;
+            html += '<div class="calendar-grid">';
+            
+            // Day headers
+            ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(day => {
+                html += `<div class="calendar-day-header">${day}</div>`;
+            });
+            
+            // Empty cells before first day
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="calendar-day empty"></div>';
+            }
+            
+            // Days of month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const subs = getSubscriptionsForDay(year, month, day);
+                html += `<div class="calendar-day">`;
+                html += `<div class="calendar-day-num">${day}</div>`;
+                subs.forEach(sub => {
+                    html += `<div class="calendar-sub-item" title="${sub.desc}: €${sub.amount.toFixed(2)}">${sub.desc}</div>`;
+                });
+                html += '</div>';
+            }
+            
+            html += '</div></div></div>';
+            return html;
+        }
+
+        function renderYearCalendar(year) {
+            let html = '<div class="calendar-container">';
+            for (let month = 0; month < 12; month++) {
+                html += renderMonthCalendar(year, month);
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderAllYearsCalendar() {
+            let html = '<div class="year-overview">';
+            for (let year = 2025; year <= 2040; year++) {
+                html += `<div class="year-card">`;
+                html += `<div class="year-title">${year}</div>`;
+                
+                const yearSubs = [];
+                for (let month = 0; month < 12; month++) {
+                    for (let day = 1; day <= new Date(year, month + 1, 0).getDate(); day++) {
+                        const subs = getSubscriptionsForDay(year, month, day);
+                        subs.forEach(sub => {
+                            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                            yearSubs.push(`${day} ${monthNames[month]}: ${sub.desc} (€${sub.amount.toFixed(2)})`);
+                        });
+                    }
+                }
+                
+                if (yearSubs.length === 0) {
+                    html += '<div class="empty-state" style="padding: 8px; font-size: 12px;">No payments</div>';
+                } else {
+                    html += '<div style="font-size: 11px;">';
+                    yearSubs.forEach(sub => {
+                        html += `<div style="padding: 4px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">${sub}</div>`;
+                    });
+                    html += '</div>';
+                }
+                
+                html += `</div>`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function getSubscriptionsForDay(year, month, day) {
+            return data.subscriptions.filter(sub => {
+                if (sub.frequency === 'monthly') {
+                    return sub.date === day;
+                } else {
+                    // Yearly subscription
+                    const subDate = new Date(sub.date);
+                    return subDate.getMonth() === month && subDate.getDate() === day;
+                }
+            });
+        }
+
+        function logTaskCompletion_old(taskId, value) {
+            const today = new Date().toISOString().split('T')[0];
+            const history = data.taskHistory[taskId] || [];
+            
+            // Check if already logged today
+            const existingIndex = history.findIndex(h => h.date === today);
+            if (existingIndex >= 0) {
+                history[existingIndex] = { date: today, value };
+            } else {
+                history.push({ date: today, value });
+            }
+            
+            data.taskHistory[taskId] = history;
+            saveData();
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            
+            // Update day display
+            updateDayDisplay();
+            
+            if (data.tasks.length === 0) {
+                taskList.innerHTML = '<div class="empty-state">No tasks added yet</div>';
+                return;
+            }
+
+            taskList.innerHTML = data.tasks.map(task => {
+                const history = data.taskHistory[task.id] || [];
+                const todayEntry = history.find(h => h.date === currentDay);
+                
+                let controlsHTML = '';
+                
+                if (task.type === 'yesno') {
+                    const isYes = todayEntry?.value === 'yes';
+                    const isNo = todayEntry?.value === 'no';
+                    controlsHTML = `
+                        <div class="task-controls">
+                            <button class="task-btn ${isYes ? 'active' : ''}" onclick="logTaskCompletion(${task.id}, 'yes')">Yes</button>
+                            <button class="task-btn ${isNo ? 'active' : ''}" onclick="logTaskCompletion(${task.id}, 'no')">No</button>
+                        </div>
+                    `;
+                } else if (task.type === 'scale') {
+                    controlsHTML = `
+                        <div class="task-scale">
+                            ${[1,2,3,4,5,6,7,8,9,10].map(num => `
+                                <button class="scale-btn ${todayEntry?.value === num ? 'active' : ''}" onclick="logTaskCompletion(${task.id}, ${num})">${num}</button>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (task.type === 'multi') {
+                    const selectedValues = todayEntry?.value || [];
+                    controlsHTML = `
+                        <div class="task-multi-select">
+                            ${task.options.map(option => `
+                                <div class="multi-option ${selectedValues.includes(option) ? 'active' : ''}" onclick="toggleMultiOption(${task.id}, '${option}')">${option}</div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                const freqLabel = formatFrequency(task.frequency);
+                
+                // Enhanced history visualization
+                const last30Days = getLast30Days();
+                let historyHTML = '';
+                
+                if (task.type === 'yesno') {
+                    // For yes/no, show streak info
+                    const streak = calculateStreak(history);
+                    const yesCount = history.filter(h => h.value === 'yes').length;
+                    
+                    const historyDotsHTML = last30Days.map(date => {
+                        const entry = history.find(h => h.date === date);
+                        const isYes = entry?.value === 'yes';
+                        const isNo = entry?.value === 'no';
+                        const dateObj = new Date(date);
+                        const dateLabel = `${dateObj.getDate()}/${dateObj.getMonth() + 1}`;
+                        
+                        let dotClass = 'history-dot';
+                        if (isYes) dotClass += ' completed';
+                        if (isNo) dotClass += ' failed';
+                        
+                        return `<div class="${dotClass}" title="${dateLabel}: ${entry ? entry.value : 'not tracked'}"></div>`;
+                    }).join('');
+                    
+                    historyHTML = `
+                        <div class="task-history">
+                            <div class="history-label">
+                                🔥 Current Streak: <strong>${streak} days</strong> | 
+                                ✅ Total: <strong>${yesCount} times</strong>
+                            </div>
+                            <div class="history-label" style="margin-top: 8px;">Last 30 days:</div>
+                            <div class="history-dots">${historyDotsHTML}</div>
+                        </div>
+                    `;
+                } else if (task.type === 'scale') {
+                    // For scale, show average and trend
+                    const last7 = history.slice(-7);
+                    const avg = last7.length > 0 ? (last7.reduce((sum, h) => sum + h.value, 0) / last7.length).toFixed(1) : 'N/A';
+                    
+                    const historyDotsHTML = last30Days.map(date => {
+                        const entry = history.find(h => h.date === date);
+                        const dateObj = new Date(date);
+                        const dateLabel = `${dateObj.getDate()}/${dateObj.getMonth() + 1}`;
+                        
+                        let intensity = '';
+                        if (entry) {
+                            const value = entry.value;
+                            if (value <= 3) intensity = 'low';
+                            else if (value <= 6) intensity = 'medium';
+                            else intensity = 'high';
+                        }
+                        
+                        return `<div class="history-dot scale-${intensity}" title="${dateLabel}: ${entry ? entry.value : 'not tracked'}" style="opacity: ${entry ? entry.value / 10 : 0.1}"></div>`;
+                    }).join('');
+                    
+                    historyHTML = `
+                        <div class="task-history">
+                            <div class="history-label">
+                                📊 7-day Average: <strong>${avg}</strong> | 
+                                📝 Total Entries: <strong>${history.length}</strong>
+                            </div>
+                            <div class="history-label" style="margin-top: 8px;">Last 30 days (darker = higher value):</div>
+                            <div class="history-dots">${historyDotsHTML}</div>
+                        </div>
+                    `;
+                } else {
+                    // For multi-select
+                    const historyDotsHTML = last30Days.map(date => {
+                        const entry = history.find(h => h.date === date);
+                        const dateObj = new Date(date);
+                        const dateLabel = `${dateObj.getDate()}/${dateObj.getMonth() + 1}`;
+                        const completed = entry && entry.value.length > 0 ? 'completed' : '';
+                        return `<div class="history-dot ${completed}" title="${dateLabel}"></div>`;
+                    }).join('');
+                    
+                    historyHTML = `
+                        <div class="task-history">
+                            <div class="history-label">Last 30 days:</div>
+                            <div class="history-dots">${historyDotsHTML}</div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="task-item">
+                        <div class="task-header">
+                            <div class="task-name">${task.name}</div>
+                            <div class="task-frequency">${freqLabel}</div>
+                        </div>
+                        ${controlsHTML}
+                        ${historyHTML}
+                        <button class="btn btn-delete btn-small" style="margin-top: 12px;" onclick="deleteTask(${task.id})">Delete Task</button>
+                    </div>
+                `;
+            }).join('');
+
+            renderTaskAnalytics();
+        }
+
+        function toggleMultiOption(taskId, option) {
+            const history = data.taskHistory[taskId] || [];
+            const existingIndex = history.findIndex(h => h.date === currentDay);
+            
+            let currentValues = [];
+            if (existingIndex >= 0) {
+                currentValues = history[existingIndex].value || [];
+            }
+            
+            if (currentValues.includes(option)) {
+                currentValues = currentValues.filter(v => v !== option);
+            } else {
+                currentValues.push(option);
+            }
+            
+            if (existingIndex >= 0) {
+                history[existingIndex] = { date: currentDay, value: currentValues };
+            } else {
+                history.push({ date: currentDay, value: currentValues });
+            }
+            
+            data.taskHistory[taskId] = history;
+            saveData();
+            renderTasks();
+        }
+
+        function formatFrequency(freq) {
+            if (freq === 'daily') return 'Daily';
+            if (freq === 'weekly') return 'Weekly';
+            if (freq === 'monthly') return 'Monthly';
+            if (freq === 'yearly') return 'Yearly';
+            if (freq.startsWith('custom-days:')) return `Every ${freq.split(':')[1]} days`;
+            if (freq.startsWith('custom-weeks:')) return `Every ${freq.split(':')[1]} weeks`;
+            if (freq.startsWith('custom-months:')) return `Every ${freq.split(':')[1]} months`;
+            if (freq.startsWith('custom-years:')) return `Every ${freq.split(':')[1]} years`;
+            return freq;
+        }
+
+        function getLast30Days() {
+            const dates = [];
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                dates.push(date.toISOString().split('T')[0]);
+            }
+            return dates;
+        }
+
+        function renderTaskAnalytics() {
+            const analyticsDiv = document.getElementById('taskAnalytics');
+            
+            if (data.tasks.length === 0) {
+                analyticsDiv.innerHTML = '<div class="empty-state">Add tasks to see analytics</div>';
+                return;
+            }
+
+            const chartsHTML = data.tasks.map(task => {
+                const history = data.taskHistory[task.id] || [];
+                
+                if (task.type === 'scale') {
+                    return renderScaleChart(task, history);
+                } else if (task.type === 'yesno') {
+                    return renderYesNoChart(task, history);
+                }
+                
+                return '';
+            }).join('');
+
+            analyticsDiv.innerHTML = chartsHTML || '<div class="empty-state">Complete some tasks to see analytics</div>';
+        }
+
+        function renderScaleChart(task, history) {
+            const last7Days = getLast30Days().slice(-7);
+            const data7 = last7Days.map(date => {
+                const entry = history.find(h => h.date === date);
+                return entry ? entry.value : null;
+            });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 700;
+            canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+
+            // Draw chart
+            ctx.fillStyle = '#F5F0E8';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const padding = 40;
+            const chartWidth = canvas.width - padding * 2;
+            const chartHeight = canvas.height - padding * 2;
+            const barWidth = chartWidth / 7;
+
+            // Grid lines
+            ctx.strokeStyle = 'rgba(44, 36, 22, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 10; i++) {
+                const y = padding + chartHeight - (i / 10) * chartHeight;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.stroke();
+            }
+
+            // Bars
+            data7.forEach((value, index) => {
+                if (value !== null) {
+                    const x = padding + index * barWidth;
+                    const barHeight = (value / 10) * chartHeight;
+                    const y = padding + chartHeight - barHeight;
+
+                    ctx.fillStyle = '#8B9D83';
+                    ctx.fillRect(x + 5, y, barWidth - 10, barHeight);
+                    ctx.strokeStyle = '#2C2416';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(x + 5, y, barWidth - 10, barHeight);
+
+                    // Value label
+                    ctx.fillStyle = '#2C2416';
+                    ctx.font = '12px Crimson Pro';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(value, x + barWidth / 2, y - 5);
+                }
+            });
+
+            // Axes
+            ctx.strokeStyle = '#2C2416';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#4A3F2F';
+            ctx.font = '11px Spectral';
+            ctx.textAlign = 'center';
+            last7Days.forEach((date, index) => {
+                const x = padding + index * barWidth + barWidth / 2;
+                const label = new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                ctx.fillText(label, x, canvas.height - padding + 20);
+            });
+
+            return `
+                <div class="card">
+                    <h3 class="card-title">${task.name} - Last 7 Days</h3>
+                    <div style="overflow-x: auto;">
+                        ${canvas.outerHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderYesNoChart(task, history) {
+            const streak = calculateStreak(history);
+            const totalCompleted = history.filter(h => h.value === 'yes').length;
+            
+            return `
+                <div class="card">
+                    <h3 class="card-title">${task.name}</h3>
+                    <div class="budget-summary" style="grid-template-columns: 1fr 1fr;">
+                        <div class="budget-stat">
+                            <div class="budget-stat-label">Current Streak</div>
+                            <div class="budget-stat-value positive">${streak} days</div>
+                        </div>
+                        <div class="budget-stat">
+                            <div class="budget-stat-label">Total Completed</div>
+                            <div class="budget-stat-value">${totalCompleted}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function calculateStreak(history) {
+            if (history.length === 0) return 0;
+            
+            const sortedHistory = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
+            let streak = 0;
+            let currentDate = new Date();
+            
+            for (let entry of sortedHistory) {
+                const entryDate = new Date(entry.date);
+                const diffDays = Math.floor((currentDate - entryDate) / (1000 * 60 * 60 * 24));
+                
+                if (diffDays === streak && entry.value === 'yes') {
+                    streak++;
+                } else if (diffDays > streak) {
+                    break;
+                }
+            }
+            
+            return streak;
+        }
+
+        // Initialize app
+        renderFinance();
+        renderTasks();
+
+        // Register service worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
